@@ -12,14 +12,9 @@ use Illuminate\Support\Facades\Validator;
 
 class AttendanceController extends Controller
 {
-    /**
-     * Menghitung jarak lurus (dalam meter) antara 2 titik koordinat GPS
-     * menggunakan rumus Haversine.
-     */
     private function calculateHaversine(float $lat1, float $lon1, float $lat2, float $lon2): float
     {
-        $earthRadius = 6371000; // Radius bumi dalam meter
-
+        $earthRadius = 6371000;
         $dLat = deg2rad($lat2 - $lat1);
         $dLon = deg2rad($lon2 - $lon1);
 
@@ -32,10 +27,6 @@ class AttendanceController extends Controller
         return $earthRadius * $c;
     }
 
-    /**
-     * GET /api/attendance/today
-     * Mengecek status presensi karyawan hari ini untuk Beranda.
-     */
     public function today(Request $request)
     {
         $user = $request->user();
@@ -49,7 +40,9 @@ class AttendanceController extends Controller
             ], 422);
         }
 
-        $today = Carbon::today()->toDateString();
+        $now = Carbon::now();
+        $today = $now->toDateString();
+
         $attendance = Attendance::where('employee_id', $employee->id)
             ->whereDate('tanggal', $today)
             ->first();
@@ -61,21 +54,28 @@ class AttendanceController extends Controller
             $attendance->foto_pulang_url = $attendance->foto_pulang ? asset('storage/' . $attendance->foto_pulang) : null;
         }
 
+        $bulanIni = Attendance::where('employee_id', $employee->id)
+            ->whereMonth('tanggal', $now->month)
+            ->whereYear('tanggal', $now->year)
+            ->get();
+
         return response()->json([
             'status' => 'success',
             'message' => 'Data status presensi hari ini berhasil dimuat.',
             'data' => [
                 'tanggal' => $today,
                 'attendance' => $attendance,
-                'office_setting' => $officeSetting
+                'office_setting' => $officeSetting,
+                'ringkasan_bulan_ini' => [
+                    'hadir' => $bulanIni->where('status', 'hadir')->count(),
+                    'terlambat' => $bulanIni->where('status', 'terlambat')->count(),
+                    'izin' => $bulanIni->whereIn('status', ['izin', 'sakit', 'cuti'])->count(),
+                    'alfa' => $bulanIni->where('status', 'alfa')->count(),
+                ],
             ]
         ], 200);
     }
 
-    /**
-     * POST /api/attendance/check-in
-     * Validasi radius GPS (Haversine), jam masuk/terlambat, & simpan selfie masuk.
-     */
     public function checkIn(Request $request)
     {
         $validator = Validator::make($request->all(), [
@@ -111,7 +111,6 @@ class AttendanceController extends Controller
         $now = Carbon::now();
         $today = $now->toDateString();
 
-        // Cek duplikasi absen masuk pada hari yang sama
         $existing = Attendance::where('employee_id', $employee->id)
             ->whereDate('tanggal', $today)
             ->first();
@@ -142,7 +141,6 @@ class AttendanceController extends Controller
             ], 422);
         }
 
-        // Validasi Radius Kantor dengan Rumus Haversine
         $distance = $this->calculateHaversine(
             (float) $request->lat_masuk,
             (float) $request->long_masuk,
@@ -159,11 +157,9 @@ class AttendanceController extends Controller
             ], 422);
         }
 
-        // Validasi Jam Kerja & Keterlambatan
         $batasTerlambat = Carbon::today()->setTimeFromTimeString($setting->batas_terlambat);
         $statusKehadiran = $now->lte($batasTerlambat) ? 'hadir' : 'terlambat';
 
-        // Simpan foto selfie ke storage/app/public/attendances
         $fotoPath = $request->file('foto_masuk')->store('attendances', 'public');
 
         $attendance = Attendance::updateOrCreate(
@@ -194,10 +190,6 @@ class AttendanceController extends Controller
         ], 200);
     }
 
-    /**
-     * POST /api/attendance/check-out
-     * Validasi sudah absen masuk, jam pulang, radius GPS, & simpan selfie pulang.
-     */
     public function checkOut(Request $request)
     {
         $validator = Validator::make($request->all(), [
@@ -263,7 +255,6 @@ class AttendanceController extends Controller
             ], 422);
         }
 
-        // Validasi Jam Pulang Kantor
         $jamPulangKantor = Carbon::today()->setTimeFromTimeString($setting->jam_pulang);
         if ($now->lt($jamPulangKantor)) {
             $formatPulang = $jamPulangKantor->format('H:i');
@@ -274,7 +265,6 @@ class AttendanceController extends Controller
             ], 422);
         }
 
-        // Validasi Radius Kantor dengan Rumus Haversine
         $distance = $this->calculateHaversine(
             (float) $request->lat_pulang,
             (float) $request->long_pulang,
@@ -291,7 +281,6 @@ class AttendanceController extends Controller
             ], 422);
         }
 
-        // Simpan foto selfie pulang ke storage/app/public/attendances
         $fotoPath = $request->file('foto_pulang')->store('attendances', 'public');
 
         $attendance->update([
@@ -314,10 +303,6 @@ class AttendanceController extends Controller
         ], 200);
     }
 
-    /**
-     * GET /api/attendance/history
-     * Mengambil riwayat presensi pribadi dengan filter bulan & tahun.
-     */
     public function history(Request $request)
     {
         $user = $request->user();
@@ -352,10 +337,6 @@ class AttendanceController extends Controller
         ], 200);
     }
 
-    /**
-     * GET /api/attendance/history/{id}
-     * Mengambil detail satu catatan presensi lengkap dengan koordinat & URL foto.
-     */
     public function show(Request $request, $id)
     {
         $user = $request->user();

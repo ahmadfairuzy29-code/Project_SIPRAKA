@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>@yield('title', 'Panel Manajemen') — SIPRAKA</title>
+    <title>@yield('title', 'Dashboard') — SIPRAKA</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -12,9 +12,10 @@
     <style>
         :root {
             --sipraka-primary: #2563EB;
-            --sipraka-primary-dark: #1D4ED8;
+            --sipraka-primary-hover: #1D4ED8;
             --sipraka-bg: #F8FAFC;
-            --sipraka-sidebar-w: 260px;
+            --sipraka-border: #E2E8F0;
+            --sipraka-sidebar-w: 256px;
         }
         body {
             font-family: 'Inter', 'Segoe UI', sans-serif;
@@ -26,7 +27,7 @@
             width: var(--sipraka-sidebar-w);
             min-height: 100vh;
             background: #FFFFFF;
-            border-right: 1px solid #E2E8F0;
+            border-right: 1px solid var(--sipraka-border);
             position: fixed;
             top: 0;
             left: 0;
@@ -36,41 +37,49 @@
             transition: transform 0.25s ease;
         }
         .sidebar-brand {
-            padding: 1.25rem 1.5rem;
-            border-bottom: 1px solid #E2E8F0;
+            padding: 1.25rem 1.25rem 1rem;
+            border-bottom: 1px solid #F1F5F9;
         }
         .sidebar-nav {
-            padding: 1rem 0.75rem;
+            padding: 0.75rem;
             flex: 1;
             overflow-y: auto;
         }
         .sidebar-section-label {
-            font-size: 0.7rem;
+            font-size: 0.68rem;
             font-weight: 700;
             text-transform: uppercase;
-            letter-spacing: 0.06em;
+            letter-spacing: 0.07em;
             color: #94A3B8;
-            padding: 0.75rem 0.75rem 0.35rem;
+            padding: 0.9rem 0.75rem 0.35rem;
         }
         .sidebar .nav-link {
             color: #475569;
             font-weight: 500;
-            font-size: 0.92rem;
-            border-radius: 0.5rem;
-            padding: 0.62rem 0.85rem;
-            margin-bottom: 0.2rem;
+            font-size: 0.875rem;
+            border-radius: 0.55rem;
+            padding: 0.6rem 0.85rem;
+            margin-bottom: 0.15rem;
             display: flex;
             align-items: center;
             gap: 0.65rem;
             transition: all 0.15s ease;
         }
         .sidebar .nav-link:hover {
-            background-color: #EFF6FF;
-            color: var(--sipraka-primary);
+            background-color: #F1F5F9;
+            color: #0F172A;
         }
         .sidebar .nav-link.active {
-            background-color: var(--sipraka-primary);
-            color: #FFFFFF;
+            background-color: #EFF6FF;
+            color: var(--sipraka-primary);
+            font-weight: 600;
+        }
+        .sidebar .nav-link.text-danger-link {
+            color: #DC2626;
+        }
+        .sidebar .nav-link.text-danger-link:hover {
+            background-color: #FEF2F2;
+            color: #B91C1C;
         }
         .main-wrapper {
             margin-left: var(--sipraka-sidebar-w);
@@ -80,50 +89,59 @@
         }
         .topbar {
             background: #FFFFFF;
-            border-bottom: 1px solid #E2E8F0;
-            padding: 0.85rem 1.5rem;
+            border-bottom: 1px solid var(--sipraka-border);
+            padding: 0.85rem 1.75rem;
             position: sticky;
             top: 0;
             z-index: 1030;
         }
         .content-body {
-            padding: 1.5rem;
+            padding: 1.75rem;
             flex: 1;
         }
         .card-clean {
             background: #FFFFFF;
-            border: 1px solid #E2E8F0;
-            border-radius: 0.75rem;
-            box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+            border: 1px solid var(--sipraka-border);
+            border-radius: 0.85rem;
+            box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
         }
         .btn-primary {
             background-color: var(--sipraka-primary);
             border-color: var(--sipraka-primary);
         }
         .btn-primary:hover {
-            background-color: var(--sipraka-primary-dark);
-            border-color: var(--sipraka-primary-dark);
+            background-color: var(--sipraka-primary-hover);
+            border-color: var(--sipraka-primary-hover);
         }
+        .pill-badge {
+            font-size: 0.75rem;
+            font-weight: 600;
+            padding: 0.3rem 0.65rem;
+            border-radius: 999px;
+            display: inline-block;
+            text-transform: capitalize;
+        }
+        .pill-hadir, .pill-disetujui { background: #DCFCE7; color: #15803D; }
+        .pill-terlambat, .pill-menunggu { background: #FEF3C7; color: #B45309; }
+        .pill-izin, .pill-sakit, .pill-cuti { background: #DBEAFE; color: #1D4ED8; }
+        .pill-alfa, .pill-ditolak { background: #FEE2E2; color: #B91C1C; }
+        .pill-admin { background: #FEE2E2; color: #B91C1C; }
+        .pill-manager { background: #DBEAFE; color: #1D4ED8; }
+        .pill-karyawan { background: #F1F5F9; color: #475569; }
         .sidebar-backdrop {
             display: none;
             position: fixed;
             inset: 0;
-            background: rgba(15, 23, 42, 0.45);
+            background: rgba(15, 23, 42, 0.4);
             z-index: 1035;
         }
         @media (max-width: 991.98px) {
-            .sidebar {
-                transform: translateX(-100%);
-            }
-            .sidebar.show {
-                transform: translateX(0);
-            }
-            .sidebar-backdrop.show {
-                display: block;
-            }
-            .main-wrapper {
-                margin-left: 0;
-            }
+            .sidebar { transform: translateX(-100%); }
+            .sidebar.show { transform: translateX(0); }
+            .sidebar-backdrop.show { display: block; }
+            .main-wrapper { margin-left: 0; }
+            .content-body { padding: 1rem; }
+            .topbar { padding: 0.75rem 1rem; }
         }
     </style>
     @stack('styles')
@@ -131,88 +149,88 @@
 <body>
     <div id="sidebarBackdrop" class="sidebar-backdrop" onclick="toggleSidebar()"></div>
 
-    <!-- Sidebar -->
+    <!-- SIDEBAR SESUAI FIGMA -->
     <aside id="adminSidebar" class="sidebar">
         <div class="sidebar-brand">
             <div class="d-flex align-items-center gap-2">
-                <div class="rounded-3 d-flex align-items-center justify-content-center text-white" style="width:38px;height:38px;background:#2563EB;">
-                    <i class="bi bi-geo-alt-fill fs-5"></i>
+                <div class="rounded-3 d-flex align-items-center justify-content-center text-white fw-bold" style="width:36px;height:36px;background:#2563EB;">
+                    <i class="bi bi-geo-alt-fill"></i>
                 </div>
                 <div>
-                    <div class="fw-bold lh-1" style="font-size:1.1rem;color:#0F172A;">SIPRAKA</div>
-                    <small id="sidebarRoleBadge" class="badge mt-1 bg-primary-subtle text-primary">Memuat Role...</small>
+                    <div class="fw-bold lh-1" style="font-size:1.08rem;color:#2563EB;letter-spacing:0.02em;">SIPRAKA</div>
+                    <small id="sidebarRoleLabel" class="text-muted fw-medium" style="font-size:0.75rem;">Memuat...</small>
                 </div>
             </div>
         </div>
 
         <nav class="sidebar-nav">
-            <div class="sidebar-section-label">Menu Utama</div>
             <a href="/admin/dashboard" class="nav-link {{ request()->is('admin/dashboard') ? 'active' : '' }}">
-                <i class="bi bi-grid-1x2-fill"></i> Dashboard
+                <i class="bi bi-grid-1x2"></i> Dashboard
             </a>
             <a href="/admin/employees" class="nav-link {{ request()->is('admin/employees*') ? 'active' : '' }}">
-                <i class="bi bi-people-fill"></i> Data Karyawan
+                <i class="bi bi-people"></i> Data Karyawan
             </a>
             <a href="/admin/leaves" class="nav-link {{ request()->is('admin/leaves*') ? 'active' : '' }}">
-                <i class="bi bi-calendar2-check-fill"></i> Persetujuan Izin / Cuti
+                <i class="bi bi-calendar2-check"></i> Persetujuan Izin/Cuti
+            </a>
+            <a href="/admin/recap" class="nav-link {{ request()->is('admin/recap*') ? 'active' : '' }}">
+                <i class="bi bi-clipboard-data"></i> Rekap Presensi
             </a>
             <a href="/admin/reports" class="nav-link {{ request()->is('admin/reports*') ? 'active' : '' }}">
-                <i class="bi bi-file-earmark-bar-graph-fill"></i> Rekap &amp; Laporan
+                <i class="bi bi-download"></i> Laporan &amp; Export
             </a>
 
-            <!-- Menu Khusus Manager (Presensi Mandiri) -->
+            <!-- Menu Khusus Manager: Presensi Mandiri -->
             <div class="manager-only d-none">
-                <div class="sidebar-section-label">Presensi Pribadi</div>
+                <div class="sidebar-section-label">PRESENSI MANDIRI</div>
                 <a href="/employee/home" class="nav-link">
-                    <i class="bi bi-camera-fill"></i> Presensi Mandiri
+                    <i class="bi bi-camera"></i> Absensi Pribadi
                 </a>
             </div>
 
-            <!-- Menu Khusus Admin -->
+            <!-- Menu Khusus Administrator: PENGATURAN -->
             <div class="admin-only d-none">
-                <div class="sidebar-section-label">Konfigurasi Sistem</div>
+                <div class="sidebar-section-label">PENGATURAN</div>
                 <a href="/admin/settings/location" class="nav-link {{ request()->is('admin/settings/location') ? 'active' : '' }}">
-                    <i class="bi bi-geo-fill"></i> Lokasi &amp; Radius Kantor
+                    <i class="bi bi-geo-alt"></i> Lokasi Kantor &amp; Radius
                 </a>
                 <a href="/admin/settings/hours" class="nav-link {{ request()->is('admin/settings/hours') ? 'active' : '' }}">
-                    <i class="bi bi-clock-fill"></i> Pengaturan Jam Kerja
+                    <i class="bi bi-clock"></i> Jam Kerja
                 </a>
             </div>
 
-            <div class="sidebar-section-label">Akun</div>
-            <a href="/admin/profile" class="nav-link {{ request()->is('admin/profile') ? 'active' : '' }}">
-                <i class="bi bi-person-circle"></i> Profil &amp; Notifikasi
-            </a>
-        </nav>
+            <div class="border-top my-3"></div>
 
-        <div class="p-3 border-top">
-            <button type="button" id="btnLogout" class="btn btn-outline-danger w-100 btn-sm d-flex align-items-center justify-content-center gap-2">
+            <a href="/admin/profile" class="nav-link {{ request()->is('admin/profile') ? 'active' : '' }}">
+                <i class="bi bi-person"></i> Profil
+            </a>
+            <button type="button" id="btnLogout" class="nav-link text-danger-link w-100 border-0 bg-transparent text-start">
                 <i class="bi bi-box-arrow-right"></i> Keluar
             </button>
-        </div>
+        </nav>
     </aside>
 
-    <!-- Main Wrapper -->
+    <!-- MAIN CONTENT -->
     <div class="main-wrapper">
         <header class="topbar d-flex align-items-center justify-content-between">
             <div class="d-flex align-items-center gap-3">
-                <button class="btn btn-light border d-lg-none" type="button" onclick="toggleSidebar()">
+                <button class="btn btn-light border btn-sm d-lg-none" type="button" onclick="toggleSidebar()">
                     <i class="bi bi-list fs-5"></i>
                 </button>
                 <div>
-                    <h5 class="mb-0 fw-bold">@yield('page_title', 'Dashboard')</h5>
-                    <small class="text-muted" id="topbarSubtitle">@yield('page_subtitle', 'Sistem Informasi Presensi Karyawan')</small>
+                    <h5 class="mb-0 fw-bold" id="pageHeadingTitle">@yield('page_title', 'Dashboard')</h5>
+                    <small class="text-muted" id="pageHeadingSubtitle">@yield('page_subtitle', 'Ringkasan kehadiran hari ini')</small>
                 </div>
             </div>
             <div class="d-flex align-items-center gap-3">
-                <span id="headerRoleBadge" class="badge rounded-pill px-3 py-2 bg-primary">Panel</span>
-                <a href="/admin/profile" class="text-decoration-none text-dark d-flex align-items-center gap-2">
-                    <div id="topbarAvatar" class="rounded-circle bg-primary text-white d-flex align-items-center justify-content-center fw-semibold" style="width:36px;height:36px;font-size:0.85rem;">
-                        U
+                @yield('page_actions')
+                <a href="/admin/profile" class="text-decoration-none text-dark d-flex align-items-center gap-2 ps-2 border-start">
+                    <div id="topbarAvatar" class="rounded-circle bg-primary-subtle text-primary d-flex align-items-center justify-content-center fw-bold" style="width:36px;height:36px;font-size:0.82rem;">
+                        US
                     </div>
                     <div class="d-none d-md-block lh-sm">
-                        <div id="topbarUserName" class="fw-semibold" style="font-size:0.88rem;">Pengguna</div>
-                        <small id="topbarUserEmail" class="text-muted" style="font-size:0.75rem;">-</small>
+                        <div id="topbarUserName" class="fw-semibold" style="font-size:0.85rem;">Pengguna</div>
+                        <small id="topbarUserRole" class="text-muted text-capitalize" style="font-size:0.72rem;">-</small>
                     </div>
                 </a>
             </div>
@@ -223,36 +241,38 @@
         </main>
     </div>
 
-    <!-- Modal Quick Login (Aktif otomatis jika token belum ada saat uji lokal) -->
+    <!-- Modal Quick Login (Fallback jika sesi belum aktif, mendukung NIP & Email) -->
     <div class="modal fade" id="quickLoginModal" data-bs-backdrop="static" data-bs-keyboard="false" tabindex="-1">
         <div class="modal-dialog modal-dialog-centered">
-            <div class="modal-content border-0 shadow">
-                <div class="modal-header bg-primary text-white">
-                    <h5 class="modal-title fw-bold"><i class="bi bi-shield-lock me-2"></i>Login Panel SIPRAKA</h5>
+            <div class="modal-content border-0 shadow-lg rounded-4">
+                <div class="modal-header border-0 pb-0 pt-4 px-4">
+                    <div>
+                        <h5 class="modal-title fw-bold text-primary">SIPRAKA</h5>
+                        <p class="text-muted small mb-0">Masuk ke Panel Administrator atau Manager</p>
+                    </div>
                 </div>
                 <form id="quickLoginForm">
                     <div class="modal-body p-4">
-                        <p class="text-muted small mb-3">Sesi Anda belum aktif. Silakan masuk sebagai <strong>Admin</strong> atau <strong>Manager</strong>.</p>
                         <div class="mb-3">
-                            <label class="form-label small fw-semibold">Email</label>
-                            <input type="email" id="qlEmail" class="form-control" required placeholder="admin@sipraka.com">
+                            <label class="form-label small fw-semibold">NIP atau Email</label>
+                            <input type="text" id="qlIdentifier" class="form-control" required placeholder="ADM001 atau admin@sipraka.com">
                         </div>
                         <div class="mb-3">
                             <label class="form-label small fw-semibold">Password</label>
-                            <input type="password" id="qlPassword" class="form-control" required placeholder="password123">
+                            <input type="password" id="qlPassword" class="form-control" required placeholder="Masukkan Password">
                         </div>
                         <div class="d-flex gap-2 mb-3">
-                            <button type="button" class="btn btn-outline-primary btn-sm flex-fill" onclick="fillDemo('admin@sipraka.com','password123')">
-                                <i class="bi bi-person-gear me-1"></i>Demo Admin
+                            <button type="button" class="btn btn-outline-primary btn-sm flex-fill" onclick="fillDemo('ADM001','password123')">
+                                Demo Admin (ADM001)
                             </button>
-                            <button type="button" class="btn btn-outline-secondary btn-sm flex-fill" onclick="fillDemo('manager@sipraka.com','password123')">
-                                <i class="bi bi-person-badge me-1"></i>Demo Manager
+                            <button type="button" class="btn btn-outline-secondary btn-sm flex-fill" onclick="fillDemo('MGR001','password123')">
+                                Demo Manager (MGR001)
                             </button>
                         </div>
-                        <div id="qlError" class="alert alert-danger py-2 small d-none"></div>
+                        <div id="qlError" class="alert alert-danger py-2 small d-none mb-0"></div>
                     </div>
-                    <div class="modal-footer bg-light">
-                        <button type="submit" id="qlSubmitBtn" class="btn btn-primary w-100">Masuk ke Panel</button>
+                    <div class="modal-footer border-0 pt-0 px-4 pb-4">
+                        <button type="submit" id="qlSubmitBtn" class="btn btn-primary w-100 fw-semibold">Masuk</button>
                     </div>
                 </form>
             </div>
@@ -267,39 +287,40 @@
             document.getElementById('sidebarBackdrop').classList.toggle('show');
         }
 
-        function fillDemo(email, pass) {
-            document.getElementById('qlEmail').value = email;
+        function fillDemo(idVal, pass) {
+            document.getElementById('qlIdentifier').value = idVal;
             document.getElementById('qlPassword').value = pass;
         }
 
         window.getSiprakaToken = () => localStorage.getItem('sipraka_token');
         window.getSiprakaRole  = () => localStorage.getItem('sipraka_role');
+        window.currentSiprakaUser = null;
+        window.siprakaLoginUrl = '/login';
 
         window.escapeHtml = (str) => {
-            if (str === null || str === undefined) return '-';
+            if (str === null || str === undefined || str === '') return '-';
             return String(str).replace(/[&<>"']/g, m => ({
                 '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'
             }[m]));
         };
 
+        window.formatDateID = (dateStr) => {
+            if (!dateStr) return '-';
+            const clean = String(dateStr).substring(0, 10);
+            const parts = clean.split('-');
+            if (parts.length !== 3) return clean;
+            const d = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+            return d.toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' });
+        };
+
+        window.formatTimeShort = (timeStr) => {
+            if (!timeStr) return '-';
+            return String(timeStr).substring(0, 5);
+        };
+
         window.statusBadge = (status) => {
             const s = (status || '').toLowerCase();
-            const map = {
-                hadir: 'bg-success-subtle text-success border border-success-subtle',
-                terlambat: 'bg-warning-subtle text-warning-emphasis border border-warning-subtle',
-                izin: 'bg-info-subtle text-info-emphasis border border-info-subtle',
-                sakit: 'bg-primary-subtle text-primary border border-primary-subtle',
-                cuti: 'bg-secondary-subtle text-secondary-emphasis border border-secondary-subtle',
-                alfa: 'bg-danger-subtle text-danger border border-danger-subtle',
-                menunggu: 'bg-warning-subtle text-warning-emphasis border border-warning-subtle',
-                disetujui: 'bg-success-subtle text-success border border-success-subtle',
-                ditolak: 'bg-danger-subtle text-danger border border-danger-subtle',
-                admin: 'bg-danger-subtle text-danger',
-                manager: 'bg-primary-subtle text-primary',
-                karyawan: 'bg-secondary-subtle text-secondary'
-            };
-            const cls = map[s] || 'bg-light text-dark border';
-            return `<span class="badge ${cls} text-capitalize">${escapeHtml(status || '-')}</span>`;
+            return `<span class="pill-badge pill-${s}">${escapeHtml(status || '-')}</span>`;
         };
 
         window.siprakaFetch = async function(url, options = {}) {
@@ -319,7 +340,7 @@
                 localStorage.removeItem('sipraka_token');
                 localStorage.removeItem('sipraka_role');
                 showQuickLoginModal();
-                throw new Error(json?.message || 'Sesi berakhir. Silakan login kembali.');
+                throw new Error(json?.message || 'Sesi berakhir. Silakan masuk kembali.');
             }
             if (resp.status === 403) {
                 Swal.fire('Akses Ditolak (403)', json?.message || 'Anda tidak memiliki wewenang untuk aksi ini.', 'error');
@@ -363,21 +384,14 @@
 
         function applyRoleUI() {
             const role = window.getSiprakaRole();
-            const sidebarBadge = document.getElementById('sidebarRoleBadge');
-            const headerBadge = document.getElementById('headerRoleBadge');
+            const roleLabel = document.getElementById('sidebarRoleLabel');
 
             if (role === 'admin') {
-                sidebarBadge.textContent = 'Mode Administrator';
-                sidebarBadge.className = 'badge mt-1 bg-danger-subtle text-danger';
-                headerBadge.textContent = 'Panel Administrator';
-                headerBadge.className = 'badge rounded-pill px-3 py-2 bg-primary';
+                roleLabel.textContent = 'Administrator';
                 document.querySelectorAll('.admin-only').forEach(el => el.classList.remove('d-none'));
                 document.querySelectorAll('.manager-only').forEach(el => el.classList.add('d-none'));
             } else if (role === 'manager') {
-                sidebarBadge.textContent = 'Mode Manager';
-                sidebarBadge.className = 'badge mt-1 bg-primary-subtle text-primary';
-                headerBadge.textContent = 'Panel Manager';
-                headerBadge.className = 'badge rounded-pill px-3 py-2 bg-info text-dark';
+                roleLabel.textContent = 'Manager';
                 document.querySelectorAll('.admin-only').forEach(el => el.classList.add('d-none'));
                 document.querySelectorAll('.manager-only').forEach(el => el.classList.remove('d-none'));
             }
@@ -387,14 +401,14 @@
             try {
                 const res = await window.siprakaFetch('/api/profile');
                 const d = res?.data || {};
-                const emp = d.employee || d;
-                const name = emp.nama_lengkap || d.name || d.email || 'Pengguna';
-                const email = d.email || d.user?.email || '-';
+                window.currentSiprakaUser = d;
+                const name = d.nama_lengkap || d.email || 'Pengguna';
+                const initials = name.split(' ').map(w => w[0]).join('').substring(0, 2).toUpperCase();
                 document.getElementById('topbarUserName').textContent = name;
-                document.getElementById('topbarUserEmail').textContent = email;
-                document.getElementById('topbarAvatar').textContent = name.substring(0, 2).toUpperCase();
+                document.getElementById('topbarUserRole').textContent = d.role === 'admin' ? 'Administrator' : 'Manager';
+                document.getElementById('topbarAvatar').textContent = initials;
             } catch (e) {
-                console.warn('Gagal memuat profil header:', e.message);
+                console.warn('Profil header gagal dimuat:', e.message);
             }
         }
 
@@ -410,17 +424,20 @@
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
                     body: JSON.stringify({
-                        email: document.getElementById('qlEmail').value.trim(),
+                        login: document.getElementById('qlIdentifier').value.trim(),
                         password: document.getElementById('qlPassword').value
                     })
                 });
                 const json = await resp.json();
                 if (!resp.ok) throw new Error(json.message || 'Login gagal');
-                const token = json.data?.token || json.token;
-                const role = json.data?.user?.role || json.data?.role || json.role;
-                if (!token || !role) throw new Error('Format respon login tidak valid.');
-                if (role !== 'admin' && role !== 'manager') {
-                    throw new Error('Akun Karyawan tidak memiliki akses ke Panel Admin/Manager.');
+                const token = json.data?.token;
+                const role = json.data?.role || json.data?.user?.role;
+                if (!token || !role) throw new Error('Respon server tidak lengkap.');
+                if (role === 'karyawan') {
+                    localStorage.setItem('sipraka_token', token);
+                    localStorage.setItem('sipraka_role', role);
+                    window.location.href = '/employee/home';
+                    return;
                 }
                 localStorage.setItem('sipraka_token', token);
                 localStorage.setItem('sipraka_role', role);
@@ -430,7 +447,7 @@
                 errBox.classList.remove('d-none');
             } finally {
                 btn.disabled = false;
-                btn.textContent = 'Masuk ke Panel';
+                btn.textContent = 'Masuk';
             }
         });
 
@@ -445,15 +462,17 @@
                 confirmButtonColor: '#DC2626'
             });
             if (!conf.isConfirmed) return;
-            try {
-                await window.siprakaFetch('/api/auth/logout', { method: 'POST' });
-            } catch (e) {}
+            try { await window.siprakaFetch('/api/auth/logout', { method: 'POST' }); } catch (e) {}
             localStorage.removeItem('sipraka_token');
             localStorage.removeItem('sipraka_role');
-            showQuickLoginModal();
+            if (window.siprakaLoginUrl) {
+                window.location.href = window.siprakaLoginUrl;
+            } else {
+                showQuickLoginModal();
+            }
         });
 
-        document.addEventListener('DOMContentLoaded', () => {
+        document.addEventListener('DOMContentLoaded', async () => {
             const token = window.getSiprakaToken();
             const role = window.getSiprakaRole();
             if (!token || !role) {
@@ -461,12 +480,13 @@
                 return;
             }
             if (role === 'karyawan') {
-                Swal.fire('Akses Ditolak', 'Halaman ini hanya untuk Administrator dan Manager.', 'warning')
+                Swal.fire('Akses Ditolak', 'Halaman ini khusus untuk Administrator dan Manager.', 'warning')
                     .then(() => window.location.href = '/employee/home');
                 return;
             }
             applyRoleUI();
-            loadHeaderProfile();
+            await loadHeaderProfile();
+            if (!window.getSiprakaToken()) return;
             if (typeof window.initAdminPage === 'function') {
                 window.initAdminPage();
             }

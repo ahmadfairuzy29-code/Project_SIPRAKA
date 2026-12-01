@@ -14,10 +14,6 @@ use Illuminate\Support\Facades\Validator;
 
 class LeaveApprovalController extends Controller
 {
-    /**
-     * GET /api/admin/leaves
-     * Mengambil daftar seluruh permohonan izin/sakit/cuti karyawan (Akses: Admin & Manager).
-     */
     public function index(Request $request)
     {
         $query = LeaveRequest::with(['employee.user', 'approver.employee']);
@@ -26,7 +22,7 @@ class LeaveApprovalController extends Controller
             $query->where('status', $request->query('status'));
         }
 
-        $leaves = $query->orderByRaw("FIELD(status, 'menunggu', 'disetujui', 'ditolak')")
+        $leaves = $query->orderByRaw("CASE status WHEN 'menunggu' THEN 1 WHEN 'disetujui' THEN 2 ELSE 3 END")
             ->orderBy('created_at', 'desc')
             ->get()
             ->map(function ($item) {
@@ -41,11 +37,6 @@ class LeaveApprovalController extends Controller
         ], 200);
     }
 
-    /**
-     * PUT /api/admin/leaves/{id}/status
-     * Menyetujui/menolak izin, mencatat approved_by, sinkron ke tabel attendances,
-     * dan mengirim notifikasi hasil ke karyawan (Akses: Admin & Manager).
-     */
     public function decide(Request $request, $id)
     {
         $validator = Validator::make($request->all(), [
@@ -64,7 +55,7 @@ class LeaveApprovalController extends Controller
             ], 422);
         }
 
-        $leave = LeaveRequest::with('employee')->find($id);
+        $leave = LeaveRequest::with('employee.user')->find($id);
 
         if (!$leave) {
             return response()->json([
@@ -72,6 +63,23 @@ class LeaveApprovalController extends Controller
                 'message' => 'Data pengajuan izin tidak ditemukan.',
                 'data' => null
             ], 422);
+        }
+
+        if ($leave->employee && $leave->employee->user_id === $request->user()->id) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Anda tidak diperbolehkan menyetujui atau menolak pengajuan izin Anda sendiri.',
+                'data' => null
+            ], 403);
+        }
+
+        $applicantRole = $leave->employee->user->role ?? 'karyawan';
+        if ($applicantRole === 'manager' && $request->user()->role !== 'admin') {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Pengajuan izin milik Manager hanya dapat diproses oleh Administrator.',
+                'data' => null
+            ], 403);
         }
 
         if ($leave->status !== 'menunggu') {
@@ -85,12 +93,10 @@ class LeaveApprovalController extends Controller
         DB::transaction(function () use ($request, $leave) {
             $leave->update([
                 'status' => $request->status,
-                'approved_by' => auth()->id(),
+                'approved_by' => $request->user()->id,
                 'catatan_admin' => $request->catatan_admin,
             ]);
 
-            // Jika disetujui, otomatis buat/perbarui baris kehadiran di tabel attendances
-            // sepanjang tanggal_mulai s.d. tanggal_selesai agar karyawan tidak tercatat Alfa
             if ($request->status === 'disetujui') {
                 $period = CarbonPeriod::create(
                     Carbon::parse($leave->tanggal_mulai),
@@ -104,22 +110,23 @@ class LeaveApprovalController extends Controller
                             'tanggal' => $date->toDateString(),
                         ],
                         [
-                            'status' => $leave->jenis, // 'izin', 'sakit', atau 'cuti'
+                            'status' => $leave->jenis,
                         ]
                     );
                 }
             }
 
-            // Kirim notifikasi hasil keputusan ke akun karyawan terkait
             if ($leave->employee && $leave->employee->user_id) {
                 $jenisLabel = ucfirst($leave->jenis);
                 $statusLabel = $request->status === 'disetujui' ? 'DISETUJUI' : 'DITOLAK';
+                $mulaiFmt = Carbon::parse($leave->tanggal_mulai)->format('d-m-Y');
+                $selesaiFmt = Carbon::parse($leave->tanggal_selesai)->format('d-m-Y');
                 $catatanTeks = $request->catatan_admin ? " Catatan: {$request->catatan_admin}" : '';
 
                 Notification::create([
                     'user_id' => $leave->employee->user_id,
                     'judul' => "Pengajuan {$jenisLabel} {$statusLabel}",
-                    'pesan' => "Permohonan {$leave->jenis} Anda untuk tanggal {$leave->tanggal_mulai} s.d. {$leave->tanggal_selesai} telah {$request->status}.{$catatanTeks}",
+                    'pesan' => "Permohonan {$leave->jenis} Anda untuk tanggal {$mulaiFmt} s.d. {$selesaiFmt} telah {$request->status}.{$catatanTeks}",
                     'tipe' => 'status_izin',
                     'is_read' => false,
                 ]);
@@ -129,7 +136,7 @@ class LeaveApprovalController extends Controller
         return response()->json([
             'status' => 'success',
             'message' => "Pengajuan {$leave->jenis} berhasil {$request->status}.",
-            'data' => $leave->fresh()->load(['employee', 'approver.employee'])
+            'data' => $leave->fresh()->load(['employee.user', 'approver.employee'])
         ], 200);
     }
 }

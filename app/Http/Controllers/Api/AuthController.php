@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\Employee;
 use App\Models\User;
+use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -14,18 +15,14 @@ use Illuminate\Support\Str;
 
 class AuthController extends Controller
 {
-    /**
-     * 1. POST /api/auth/register
-     * Mendaftarkan akun karyawan baru (default role: 'karyawan')
-     */
     public function register(Request $request): JsonResponse
     {
         $validator = Validator::make($request->all(), [
             'nama_lengkap' => 'required|string|max:255',
             'nip'          => 'required|string|max:50|unique:employees,nip',
             'email'        => 'required|email|max:255|unique:users,email',
-            'jabatan'      => 'required|string|max:100',
-            'divisi'       => 'required|string|max:100',
+            'jabatan'      => 'nullable|string|max:100',
+            'divisi'       => 'nullable|string|max:100',
             'no_hp'        => 'nullable|string|max:20',
             'alamat'       => 'nullable|string',
             'password'     => 'required|string|min:6|confirmed',
@@ -42,7 +39,7 @@ class AuthController extends Controller
         try {
             $result = DB::transaction(function () use ($request) {
                 $user = User::create([
-                    'email'     => $request->email,
+                    'email'     => trim($request->email),
                     'password'  => Hash::make($request->password),
                     'role'      => 'karyawan',
                     'is_active' => true,
@@ -50,10 +47,10 @@ class AuthController extends Controller
 
                 $employee = Employee::create([
                     'user_id'      => $user->id,
-                    'nip'          => $request->nip,
-                    'nama_lengkap' => $request->nama_lengkap,
-                    'jabatan'      => $request->jabatan,
-                    'divisi'       => $request->divisi,
+                    'nip'          => trim($request->nip),
+                    'nama_lengkap' => trim($request->nama_lengkap),
+                    'jabatan'      => $request->filled('jabatan') ? trim($request->jabatan) : 'Staf',
+                    'divisi'       => $request->filled('divisi') ? trim($request->divisi) : 'Umum',
                     'no_hp'        => $request->no_hp,
                     'alamat'       => $request->alamat,
                 ]);
@@ -78,15 +75,24 @@ class AuthController extends Controller
         }
     }
 
-    /**
-     * 2. POST /api/auth/login
-     * Memvalidasi email & password, mengecek is_active, mengembalikan token Sanctum & role
-     */
     public function login(Request $request): JsonResponse
     {
-        $validator = Validator::make($request->all(), [
-            'email'    => 'required|email',
+        $identifier = trim((string) (
+            $request->input('login')
+            ?? $request->input('email')
+            ?? $request->input('nip')
+            ?? ''
+        ));
+
+        $validator = Validator::make([
+            'login'    => $identifier,
+            'password' => $request->input('password'),
+        ], [
+            'login'    => 'required|string',
             'password' => 'required|string',
+        ], [
+            'login.required'    => 'NIP atau Email wajib diisi.',
+            'password.required' => 'Kata sandi wajib diisi.',
         ]);
 
         if ($validator->fails()) {
@@ -97,12 +103,15 @@ class AuthController extends Controller
             ], 422);
         }
 
-        $user = User::with('employee')->where('email', $request->email)->first();
+        $user = User::with('employee')
+            ->where('email', $identifier)
+            ->orWhereHas('employee', fn ($q) => $q->where('nip', $identifier))
+            ->first();
 
         if (!$user || !Hash::check($request->password, $user->password)) {
             return response()->json([
                 'status'  => 'error',
-                'message' => 'Email atau kata sandi yang Anda masukkan salah.',
+                'message' => 'NIP/Email atau kata sandi yang Anda masukkan salah.',
                 'data'    => null,
             ], 401);
         }
@@ -132,16 +141,14 @@ class AuthController extends Controller
                     'nip'          => $user->employee->nip ?? null,
                     'jabatan'      => $user->employee->jabatan ?? null,
                     'divisi'       => $user->employee->divisi ?? null,
-                    'foto_profil'  => $user->employee->foto_profil ?? null,
+                    'foto_profil'  => $user->employee && $user->employee->foto_profil
+                        ? asset('storage/' . $user->employee->foto_profil)
+                        : null,
                 ],
             ],
         ], 200);
     }
 
-    /**
-     * 3. POST /api/auth/logout
-     * Menghapus token sesi login yang sedang aktif (Semua Role)
-     */
     public function logout(Request $request): JsonResponse
     {
         $request->user()->currentAccessToken()->delete();
@@ -153,10 +160,6 @@ class AuthController extends Controller
         ], 200);
     }
 
-    /**
-     * 4. POST /api/auth/forgot-password
-     * Membuat token riset kata sandi berdasarkan email
-     */
     public function forgotPassword(Request $request): JsonResponse
     {
         $validator = Validator::make($request->all(), [
@@ -193,10 +196,6 @@ class AuthController extends Controller
         ], 200);
     }
 
-    /**
-     * 5. POST /api/auth/reset-password
-     * Memverifikasi token riset & menyimpan kata sandi baru
-     */
     public function resetPassword(Request $request): JsonResponse
     {
         $validator = Validator::make($request->all(), [
@@ -213,12 +212,14 @@ class AuthController extends Controller
             ], 422);
         }
 
+        $normalizedToken = strtoupper(trim($request->token));
+
         $record = DB::table('password_reset_tokens')
             ->where('email', $request->email)
-            ->where('token', $request->token)
+            ->where('token', $normalizedToken)
             ->first();
 
-        if (!$record) {
+        if (!$record || Carbon::parse($record->created_at)->addMinutes(60)->isPast()) {
             return response()->json([
                 'status'  => 'error',
                 'message' => 'Kode token verifikasi tidak valid atau sudah kedaluwarsa.',
@@ -240,10 +241,6 @@ class AuthController extends Controller
         ], 200);
     }
 
-    /**
-     * 6. PUT /api/auth/change-password
-     * Mengganti kata sandi lama menjadi kata sandi baru (Semua Role yang sedang login)
-     */
     public function changePassword(Request $request): JsonResponse
     {
         $validator = Validator::make($request->all(), [

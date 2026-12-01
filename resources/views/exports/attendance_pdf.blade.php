@@ -38,7 +38,7 @@
             @forelse($records as $index => $row)
                 <tr>
                     <td>{{ $index + 1 }}</td>
-                    <td>{{ $row->tanggal }}</td>
+                    <td>{{ $row->tanggal ? \Carbon\Carbon::parse($row->tanggal)->format('d-m-Y') : '-' }}</td>
                     <td>{{ $row->employee->nip ?? '-' }}</td>
                     <td>{{ $row->employee->nama_lengkap ?? '-' }}</td>
                     <td>{{ $row->employee->divisi ?? '-' }}</td>

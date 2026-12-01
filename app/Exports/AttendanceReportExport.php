@@ -2,6 +2,7 @@
 
 namespace App\Exports;
 
+use Carbon\Carbon;
 use Illuminate\Support\Collection;
 use Maatwebsite\Excel\Concerns\FromCollection;
 use Maatwebsite\Excel\Concerns\ShouldAutoSize;
@@ -44,7 +45,7 @@ class AttendanceReportExport implements FromCollection, WithHeadings, WithMappin
 
         return [
             $this->rowNumber,
-            $attendance->tanggal,
+            $attendance->tanggal ? Carbon::parse($attendance->tanggal)->format('d-m-Y') : '-',
             $attendance->employee->nip ?? '-',
             $attendance->employee->nama_lengkap ?? '-',
             $attendance->employee->divisi ?? '-',

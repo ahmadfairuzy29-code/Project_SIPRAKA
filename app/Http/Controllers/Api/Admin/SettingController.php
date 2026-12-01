@@ -10,10 +10,6 @@ use Illuminate\Support\Facades\Validator;
 
 class SettingController extends Controller
 {
-    /**
-     * GET /api/admin/settings
-     * Melihat info titik lokasi kantor, radius, dan jam kerja (Akses: Admin & Manager).
-     */
     public function show()
     {
         $setting = OfficeSetting::first();
@@ -33,10 +29,6 @@ class SettingController extends Controller
         ], 200);
     }
 
-    /**
-     * PUT /api/admin/settings/location
-     * Memperbarui nama_kantor, latitude, longitude, dan radius_meter (Khusus Admin).
-     */
     public function updateLocation(Request $request)
     {
         $validator = Validator::make($request->all(), [
@@ -81,10 +73,6 @@ class SettingController extends Controller
         ], 200);
     }
 
-    /**
-     * PUT /api/admin/settings/hours
-     * Memperbarui jam_masuk, batas_terlambat, dan jam_pulang (Khusus Admin).
-     */
     public function updateHours(Request $request)
     {
         $validator = Validator::make($request->all(), [
@@ -102,13 +90,29 @@ class SettingController extends Controller
         }
 
         try {
-            $jamMasuk = Carbon::parse($request->jam_masuk)->format('H:i:s');
-            $batasTerlambat = Carbon::parse($request->batas_terlambat)->format('H:i:s');
-            $jamPulang = Carbon::parse($request->jam_pulang)->format('H:i:s');
+            $cMasuk = Carbon::today()->setTimeFromTimeString($request->jam_masuk);
+            $cBatas = Carbon::today()->setTimeFromTimeString($request->batas_terlambat);
+            $cPulang = Carbon::today()->setTimeFromTimeString($request->jam_pulang);
         } catch (\Exception $e) {
             return response()->json([
                 'status' => 'error',
                 'message' => 'Format jam tidak valid. Gunakan format HH:MM atau HH:MM:SS.',
+                'data' => null
+            ], 422);
+        }
+
+        if ($cBatas->lt($cMasuk)) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Batas terlambat tidak boleh lebih awal dari jam masuk.',
+                'data' => null
+            ], 422);
+        }
+
+        if ($cPulang->lte($cBatas)) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Jam pulang harus lebih akhir daripada batas terlambat.',
                 'data' => null
             ], 422);
         }
@@ -123,9 +127,9 @@ class SettingController extends Controller
         }
 
         $setting->update([
-            'jam_masuk' => $jamMasuk,
-            'batas_terlambat' => $batasTerlambat,
-            'jam_pulang' => $jamPulang,
+            'jam_masuk' => $cMasuk->format('H:i:s'),
+            'batas_terlambat' => $cBatas->format('H:i:s'),
+            'jam_pulang' => $cPulang->format('H:i:s'),
         ]);
 
         return response()->json([

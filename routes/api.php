@@ -1,5 +1,9 @@
 <?php
 
+use App\Http\Controllers\Api\AuthController;
+use App\Http\Controllers\Api\ProfileController;
+use App\Http\Controllers\Api\LeaveRequestController;
+use App\Http\Controllers\Api\NotificationController;
 use App\Http\Controllers\Api\AttendanceController;
 use App\Http\Controllers\Api\Admin\DashboardController;
 use App\Http\Controllers\Api\Admin\EmployeeController;
@@ -9,7 +13,34 @@ use App\Http\Controllers\Api\Admin\ReportController;
 use Illuminate\Support\Facades\Route;
 
 // =========================================================================
-// BLOK ORANG 4 (BACKEND & DATABASE DEVELOPER 2) - DILARANG EDIT BLOK ATAS
+// BLOK ORANG 3 (BACKEND & DATABASE DEVELOPER 1) - AUTH, PROFIL, IZIN, NOTIF
+// =========================================================================
+Route::prefix('auth')->group(function () {
+    Route::post('/register', [AuthController::class, 'register']);
+    Route::post('/login', [AuthController::class, 'login']);
+    Route::post('/forgot-password', [AuthController::class, 'forgotPassword']);
+    Route::post('/reset-password', [AuthController::class, 'resetPassword']);
+});
+
+Route::middleware('auth:sanctum')->group(function () {
+    Route::post('/auth/logout', [AuthController::class, 'logout']);
+    Route::put('/auth/change-password', [AuthController::class, 'changePassword']);
+
+    Route::get('/profile', [ProfileController::class, 'show']);
+    Route::post('/profile/update', [ProfileController::class, 'update']);
+
+    Route::get('/notifications', [NotificationController::class, 'index']);
+    Route::put('/notifications/{id}/read', [NotificationController::class, 'markRead']);
+
+    // Pengajuan Izin/Sakit/Cuti (Karyawan & Manager)
+    Route::middleware('role:karyawan,manager')->prefix('leaves')->group(function () {
+        Route::post('/', [LeaveRequestController::class, 'store']);
+        Route::get('/my-requests', [LeaveRequestController::class, 'myIndex']);
+    });
+});
+
+// =========================================================================
+// BLOK ORANG 4 (BACKEND & DATABASE DEVELOPER 2) - ABSENSI & PANEL ADMIN/MGR
 // =========================================================================
 Route::middleware('auth:sanctum')->group(function () {
 
@@ -26,18 +57,14 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::middleware('role:admin,manager')->prefix('admin')->group(function () {
         Route::get('/dashboard', [DashboardController::class, 'index']);
 
-        // Karyawan (Read-Only untuk Manager & Admin)
         Route::get('/employees', [EmployeeController::class, 'index']);
         Route::get('/employees/{id}', [EmployeeController::class, 'show']);
 
-        // Info Pengaturan Kantor (Read-Only untuk Manager & Admin)
         Route::get('/settings', [SettingController::class, 'show']);
 
-        // Persetujuan Izin / Sakit / Cuti
         Route::get('/leaves', [LeaveApprovalController::class, 'index']);
         Route::put('/leaves/{id}/status', [LeaveApprovalController::class, 'decide']);
 
-        // Rekapitulasi Presensi & Export PDF / Excel
         Route::get('/reports', [ReportController::class, 'index']);
         Route::get('/reports/export/pdf', [ReportController::class, 'exportPdf']);
         Route::get('/reports/export/excel', [ReportController::class, 'exportExcel']);

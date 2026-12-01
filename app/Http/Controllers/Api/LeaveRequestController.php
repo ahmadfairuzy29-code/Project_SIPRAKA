@@ -13,11 +13,6 @@ use Illuminate\Support\Facades\Validator;
 
 class LeaveRequestController extends Controller
 {
-    /**
-     * 1. POST /api/leaves
-     * Mengirim pengajuan izin/sakit/cuti beserta file_lampiran (Role: karyawan)
-     * Sekaligus mengirim notifikasi otomatis ke seluruh akun Manager & Admin
-     */
     public function store(Request $request): JsonResponse
     {
         $validator = Validator::make($request->all(), [
@@ -47,8 +42,24 @@ class LeaveRequestController extends Controller
             ], 404);
         }
 
+        $hasOverlap = LeaveRequest::where('employee_id', $employee->id)
+            ->whereIn('status', ['menunggu', 'disetujui'])
+            ->where(function ($q) use ($request) {
+                $q->whereDate('tanggal_mulai', '<=', $request->tanggal_selesai)
+                  ->whereDate('tanggal_selesai', '>=', $request->tanggal_mulai);
+            })
+            ->exists();
+
+        if ($hasOverlap) {
+            return response()->json([
+                'status'  => 'error',
+                'message' => 'Anda sudah memiliki pengajuan izin/sakit/cuti yang masih menunggu atau disetujui pada rentang tanggal tersebut.',
+                'data'    => null,
+            ], 422);
+        }
+
         try {
-            $leaveRequest = DB::transaction(function () use ($request, $employee) {
+            $leaveRequest = DB::transaction(function () use ($request, $user, $employee) {
                 $filePath = null;
                 if ($request->hasFile('file_lampiran')) {
                     $filePath = $request->file('file_lampiran')->store('leave_attachments', 'public');
@@ -64,8 +75,10 @@ class LeaveRequestController extends Controller
                     'status'          => 'menunggu',
                 ]);
 
-                // Kirim notifikasi ke seluruh Manager & Admin yang aktif
-                $approvers = User::whereIn('role', ['manager', 'admin'])
+                // Pengajuan dari Manager hanya dinotifikasikan ke Admin
+                $targetRoles = $user->role === 'manager' ? ['admin'] : ['manager', 'admin'];
+                $approvers = User::whereIn('role', $targetRoles)
+                    ->where('id', '!=', $user->id)
                     ->where('is_active', true)
                     ->get();
 
@@ -97,10 +110,6 @@ class LeaveRequestController extends Controller
         }
     }
 
-    /**
-     * 2. GET /api/leaves/my-requests
-     * Mengambil daftar riwayat pengajuan izin milik karyawan beserta status & catatan approver
-     */
     public function myIndex(Request $request): JsonResponse
     {
         $employee = $request->user()->employee;

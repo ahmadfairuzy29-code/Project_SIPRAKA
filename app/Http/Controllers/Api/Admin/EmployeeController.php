@@ -15,10 +15,6 @@ use Illuminate\Validation\Rule;
 
 class EmployeeController extends Controller
 {
-    /**
-     * GET /api/admin/employees
-     * Mengambil daftar seluruh karyawan & divisi (Akses: Admin & Manager).
-     */
     public function index(Request $request)
     {
         $query = Employee::with(['user:id,email,role,is_active']);
@@ -29,7 +25,7 @@ class EmployeeController extends Controller
 
         if ($request->filled('role')) {
             $role = $request->query('role');
-            $query->whereHas('user', fn($q) => $q->where('role', $role));
+            $query->whereHas('user', fn ($q) => $q->where('role', $role));
         }
 
         if ($request->filled('search')) {
@@ -53,10 +49,6 @@ class EmployeeController extends Controller
         ], 200);
     }
 
-    /**
-     * GET /api/admin/employees/{id}
-     * Mengambil detail biodata karyawan & statistik kehadirannya (Akses: Admin & Manager).
-     */
     public function show($id)
     {
         $employee = Employee::with(['user:id,email,role,is_active'])->find($id);
@@ -76,7 +68,12 @@ class EmployeeController extends Controller
             ->whereMonth('tanggal', $bulanIni)
             ->whereYear('tanggal', $tahunIni)
             ->orderBy('tanggal', 'desc')
-            ->get();
+            ->get()
+            ->map(function ($att) {
+                $att->foto_masuk_url = $att->foto_masuk ? asset('storage/' . $att->foto_masuk) : null;
+                $att->foto_pulang_url = $att->foto_pulang ? asset('storage/' . $att->foto_pulang) : null;
+                return $att;
+            });
 
         $statistikBulanIni = [
             'hadir' => $presensiBulanIni->where('status', 'hadir')->count(),
@@ -98,16 +95,13 @@ class EmployeeController extends Controller
         ], 200);
     }
 
-    /**
-     * POST /api/admin/employees
-     * Menambahkan karyawan/manager/admin baru beserta akun login (Khusus Admin).
-     */
     public function store(Request $request)
     {
         $validator = Validator::make($request->all(), [
             'email' => 'required|email|unique:users,email',
             'password' => 'required|string|min:6',
             'role' => 'required|in:karyawan,manager,admin',
+            'is_active' => 'nullable|boolean',
             'nip' => 'required|string|max:50|unique:employees,nip',
             'nama_lengkap' => 'required|string|max:255',
             'jabatan' => 'required|string|max:100',
@@ -126,18 +120,18 @@ class EmployeeController extends Controller
 
         $employee = DB::transaction(function () use ($request) {
             $user = User::create([
-                'email' => $request->email,
+                'email' => trim($request->email),
                 'password' => Hash::make($request->password),
                 'role' => $request->role,
-                'is_active' => true,
+                'is_active' => $request->has('is_active') ? $request->boolean('is_active') : true,
             ]);
 
             $emp = Employee::create([
                 'user_id' => $user->id,
-                'nip' => $request->nip,
-                'nama_lengkap' => $request->nama_lengkap,
-                'jabatan' => $request->jabatan,
-                'divisi' => $request->divisi,
+                'nip' => trim($request->nip),
+                'nama_lengkap' => trim($request->nama_lengkap),
+                'jabatan' => trim($request->jabatan),
+                'divisi' => trim($request->divisi),
                 'no_hp' => $request->no_hp,
                 'alamat' => $request->alamat,
             ]);
@@ -152,10 +146,6 @@ class EmployeeController extends Controller
         ], 200);
     }
 
-    /**
-     * PUT /api/admin/employees/{id}
-     * Memperbarui jabatan, divisi, role, status aktif, atau biodata karyawan (Khusus Admin).
-     */
     public function update(Request $request, $id)
     {
         $employee = Employee::with('user')->find($id);
@@ -191,12 +181,12 @@ class EmployeeController extends Controller
 
         DB::transaction(function () use ($request, $employee) {
             $userData = [
-                'email' => $request->email,
+                'email' => trim($request->email),
                 'role' => $request->role,
             ];
 
             if ($request->has('is_active')) {
-                $userData['is_active'] = (bool) $request->is_active;
+                $userData['is_active'] = $request->boolean('is_active');
             }
 
             if ($request->filled('password')) {
@@ -206,10 +196,10 @@ class EmployeeController extends Controller
             $employee->user->update($userData);
 
             $employee->update([
-                'nip' => $request->nip,
-                'nama_lengkap' => $request->nama_lengkap,
-                'jabatan' => $request->jabatan,
-                'divisi' => $request->divisi,
+                'nip' => trim($request->nip),
+                'nama_lengkap' => trim($request->nama_lengkap),
+                'jabatan' => trim($request->jabatan),
+                'divisi' => trim($request->divisi),
                 'no_hp' => $request->no_hp,
                 'alamat' => $request->alamat,
             ]);
@@ -222,10 +212,6 @@ class EmployeeController extends Controller
         ], 200);
     }
 
-    /**
-     * DELETE /api/admin/employees/{id}
-     * Menghapus akun karyawan/manager (Khusus Admin).
-     */
     public function destroy(Request $request, $id)
     {
         $employee = Employee::with('user')->find($id);

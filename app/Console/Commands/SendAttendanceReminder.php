@@ -12,7 +12,7 @@ use Illuminate\Console\Command;
 class SendAttendanceReminder extends Command
 {
     protected $signature = 'sipraka:send-reminder {--type=masuk : Tipe pengingat (masuk atau pulang)}';
-    protected $description = 'Mengirim notifikasi pengingat absen masuk atau pulang ke karyawan aktif';
+    protected $description = 'Mengirim notifikasi pengingat absen masuk atau pulang ke karyawan dan manager aktif';
 
     public function handle(): int
     {
@@ -21,7 +21,7 @@ class SendAttendanceReminder extends Command
         $setting = OfficeSetting::first();
 
         $activeEmployees = Employee::whereHas('user', function ($q) {
-            $q->where('role', 'karyawan')->where('is_active', true);
+            $q->whereIn('role', ['karyawan', 'manager'])->where('is_active', true);
         })->get();
 
         $sentCount = 0;
@@ -55,7 +55,7 @@ class SendAttendanceReminder extends Command
             }
         }
 
-        $this->info("Pengingat absen ({$type}) berhasil dikirim ke {$sentCount} karyawan.");
+        $this->info("Pengingat absen ({$type}) berhasil dikirim ke {$sentCount} pengguna.");
         return self::SUCCESS;
     }
 }

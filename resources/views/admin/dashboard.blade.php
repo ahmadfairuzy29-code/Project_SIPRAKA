@@ -1,84 +1,80 @@
 @extends('layouts.admin')
 
 @section('title', 'Dashboard')
-@section('page_title', 'Dashboard Kehadiran')
-@section('page_subtitle', 'Ringkasan statistik kehadiran karyawan hari ini')
+@section('page_title', 'Dashboard')
+@section('page_subtitle', 'Ringkasan kehadiran hari ini')
+
+@section('page_actions')
+<a href="/admin/employees?create=1" class="btn btn-primary btn-sm admin-only d-none fw-medium">
+    <i class="bi bi-plus-lg me-1"></i>Tambah Akun
+</a>
+@endsection
 
 @section('content')
-<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
-    <div>
-        <span class="text-muted small"><i class="bi bi-calendar3 me-1"></i><span id="liveDate">-</span></span>
-        <span class="ms-3 fw-semibold text-primary small"><i class="bi bi-clock me-1"></i><span id="liveClock">--:--:--</span></span>
-    </div>
-    <button class="btn btn-sm btn-outline-primary" onclick="loadDashboard()">
-        <i class="bi bi-arrow-clockwise me-1"></i>Refresh Data
-    </button>
-</div>
-
-<!-- 4 Kartu Statistik -->
+<!-- 4 Kartu Statistik Sesuai Figma -->
 <div class="row g-3 mb-4">
-    <div class="col-sm-6 col-xl-3">
-        <div class="card-clean p-3">
+    <div class="col-6 col-xl-3">
+        <div class="card-clean p-3 p-md-4">
             <div class="d-flex justify-content-between align-items-start">
                 <div>
-                    <div class="text-muted small fw-medium">Hadir Hari Ini</div>
-                    <h2 class="fw-bold mb-0 mt-1 text-success" id="statHadir">0</h2>
+                    <h2 class="fw-bold mb-1" style="color:#16A34A;" id="statHadir">0</h2>
+                    <div class="text-muted small fw-medium">Hadir</div>
                 </div>
-                <div class="rounded-3 p-2 bg-success-subtle text-success"><i class="bi bi-check-circle-fill fs-4"></i></div>
+                <span class="rounded-3 p-2" style="background:#DCFCE7;color:#16A34A;"><i class="bi bi-check-circle fs-5"></i></span>
             </div>
         </div>
     </div>
-    <div class="col-sm-6 col-xl-3">
-        <div class="card-clean p-3">
+    <div class="col-6 col-xl-3">
+        <div class="card-clean p-3 p-md-4">
             <div class="d-flex justify-content-between align-items-start">
                 <div>
+                    <h2 class="fw-bold mb-1" style="color:#D97706;" id="statTerlambat">0</h2>
                     <div class="text-muted small fw-medium">Terlambat</div>
-                    <h2 class="fw-bold mb-0 mt-1 text-warning" id="statTerlambat">0</h2>
                 </div>
-                <div class="rounded-3 p-2 bg-warning-subtle text-warning-emphasis"><i class="bi bi-exclamation-triangle-fill fs-4"></i></div>
+                <span class="rounded-3 p-2" style="background:#FEF3C7;color:#D97706;"><i class="bi bi-clock-history fs-5"></i></span>
             </div>
         </div>
     </div>
-    <div class="col-sm-6 col-xl-3">
-        <div class="card-clean p-3">
+    <div class="col-6 col-xl-3">
+        <div class="card-clean p-3 p-md-4">
             <div class="d-flex justify-content-between align-items-start">
                 <div>
-                    <div class="text-muted small fw-medium">Izin / Sakit / Cuti</div>
-                    <h2 class="fw-bold mb-0 mt-1 text-primary" id="statIzin">0</h2>
+                    <h2 class="fw-bold mb-1" style="color:#2563EB;" id="statIzin">0</h2>
+                    <div class="text-muted small fw-medium">Izin, Sakit, Cuti</div>
                 </div>
-                <div class="rounded-3 p-2 bg-primary-subtle text-primary"><i class="bi bi-file-earmark-medical-fill fs-4"></i></div>
+                <span class="rounded-3 p-2" style="background:#DBEAFE;color:#2563EB;"><i class="bi bi-file-earmark-text fs-5"></i></span>
             </div>
         </div>
     </div>
-    <div class="col-sm-6 col-xl-3">
-        <div class="card-clean p-3">
+    <div class="col-6 col-xl-3">
+        <div class="card-clean p-3 p-md-4">
             <div class="d-flex justify-content-between align-items-start">
                 <div>
-                    <div class="text-muted small fw-medium">Alfa / Belum Absen</div>
-                    <h2 class="fw-bold mb-0 mt-1 text-danger" id="statAlfa">0</h2>
+                    <h2 class="fw-bold mb-1" style="color:#DC2626;" id="statAlfa">0</h2>
+                    <div class="text-muted small fw-medium">Alfa</div>
                 </div>
-                <div class="rounded-3 p-2 bg-danger-subtle text-danger"><i class="bi bi-x-circle-fill fs-4"></i></div>
+                <span class="rounded-3 p-2" style="background:#FEE2E2;color:#DC2626;"><i class="bi bi-x-circle fs-5"></i></span>
             </div>
         </div>
     </div>
 </div>
 
 <div class="row g-4">
-    <!-- Aktivitas Presensi Terbaru -->
+    <!-- Aktivitas Absensi Hari Ini -->
     <div class="col-lg-8">
-        <div class="card-clean p-3 h-100">
+        <div class="card-clean p-4 h-100">
             <div class="d-flex justify-content-between align-items-center mb-3">
-                <h6 class="fw-bold mb-0">Aktivitas Presensi Terbaru Hari Ini</h6>
-                <a href="/admin/reports" class="btn btn-sm btn-light border">Lihat Rekap</a>
+                <h6 class="fw-bold mb-0" id="activityTitle">Aktivitas Absensi Hari Ini</h6>
+                <a href="/admin/recap" class="btn btn-sm btn-light border">Lihat Rekap</a>
             </div>
             <div class="table-responsive">
-                <table class="table table-hover align-middle mb-0 small">
+                <table class="table table-hover align-middle small mb-0">
                     <thead class="table-light">
                         <tr>
-                            <th>Karyawan</th>
+                            <th>Nama</th>
                             <th>Divisi</th>
-                            <th>Masuk</th>
-                            <th>Pulang</th>
+                            <th>Jam Masuk</th>
+                            <th>Jam Pulang</th>
                             <th>Status</th>
                         </tr>
                     </thead>
@@ -90,16 +86,28 @@
         </div>
     </div>
 
-    <!-- Pengajuan Izin Menunggu -->
-    <div class="col-lg-4">
-        <div class="card-clean p-3 h-100">
-            <div class="d-flex justify-content-between align-items-center mb-3">
-                <h6 class="fw-bold mb-0">Izin Menunggu Persetujuan</h6>
-                <a href="/admin/leaves" class="btn btn-sm btn-primary">Kelola</a>
+    <!-- Panel Samping Kanan (Pengaturan Aktif untuk Admin / Menunggu Persetujuan untuk Manager & Admin) -->
+    <div class="col-lg-4 d-flex flex-column gap-3">
+        <!-- Kartu Pengaturan Aktif (Admin) -->
+        <div class="card-clean p-4 admin-only d-none">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <h6 class="fw-bold mb-0">Pengaturan Aktif</h6>
+                <a href="/admin/settings/location" class="small text-decoration-none fw-medium">Ubah</a>
             </div>
-            <div id="pendingLeavesList" class="d-flex flex-column gap-2">
-                <div class="text-center text-muted small py-4">Memuat data...</div>
+            <div class="p-3 rounded-3 bg-light small" id="activeSettingBox">
+                Memuat konfigurasi kantor...
             </div>
+        </div>
+
+        <!-- Kartu Menunggu Persetujuan (Figma Manager & Admin) -->
+        <div class="card-clean p-4 flex-fill">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <h6 class="fw-bold mb-0">Menunggu Persetujuan</h6>
+                <span class="pill-badge pill-menunggu" id="pendingLeavesBadge">0</span>
+            </div>
+            <p class="text-muted small mb-3" id="pendingLeavesSubtitle">0 pengajuan izin, sakit, dan cuti</p>
+            <div id="pendingLeavesList" class="d-flex flex-column gap-2 mb-3"></div>
+            <a href="/admin/leaves" class="btn btn-primary btn-sm w-100 fw-medium">Tinjau Pengajuan</a>
         </div>
     </div>
 </div>
@@ -107,28 +115,32 @@
 
 @push('scripts')
 <script>
-    function updateClock() {
-        const now = new Date();
-        document.getElementById('liveDate').textContent = now.toLocaleDateString('id-ID', {
-            weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'
-        });
-        document.getElementById('liveClock').textContent = now.toLocaleTimeString('id-ID');
-    }
-    setInterval(updateClock, 1000);
-    updateClock();
-
     async function loadDashboard() {
+        const isManager = window.getSiprakaRole() === 'manager';
+        if (isManager) {
+            document.getElementById('activityTitle').textContent = 'Kehadiran Karyawan Hari Ini';
+        }
+
         try {
             const res = await window.siprakaFetch('/api/admin/dashboard');
             const d = res?.data || {};
-            const summary = d.summary || d.statistik || d;
+            const st = d.statistik || {};
 
-            document.getElementById('statHadir').textContent = summary.hadir ?? summary.total_hadir ?? 0;
-            document.getElementById('statTerlambat').textContent = summary.terlambat ?? summary.total_terlambat ?? 0;
-            document.getElementById('statIzin').textContent = summary.izin ?? summary.izin_sakit_cuti ?? summary.total_izin ?? 0;
-            document.getElementById('statAlfa').textContent = summary.alfa ?? summary.belum_absen ?? summary.total_alfa ?? 0;
+            document.getElementById('statHadir').textContent = st.hadir ?? 0;
+            document.getElementById('statTerlambat').textContent = st.terlambat ?? 0;
+            document.getElementById('statIzin').textContent = st.izin ?? 0;
+            document.getElementById('statAlfa').textContent = st.alfa ?? 0;
 
-            const recent = d.recent_attendances || d.aktivitas_terbaru || d.attendances || [];
+            const s = d.office_setting;
+            if (s) {
+                document.getElementById('activeSettingBox').innerHTML = `
+                    <div class="fw-semibold text-dark mb-1">${escapeHtml(s.nama_kantor)}</div>
+                    <div class="text-muted">Radius <strong>${escapeHtml(s.radius_meter)} m</strong></div>
+                    <div class="text-muted">Masuk <strong>${formatTimeShort(s.jam_masuk)}</strong> · Batas <strong>${formatTimeShort(s.batas_terlambat)}</strong> · Pulang <strong>${formatTimeShort(s.jam_pulang)}</strong></div>
+                `;
+            }
+
+            const recent = d.recent_attendances || [];
             const tbody = document.getElementById('recentAttendancesBody');
             if (!recent.length) {
                 tbody.innerHTML = '<tr><td colspan="5" class="text-center text-muted py-4">Belum ada aktivitas presensi hari ini.</td></tr>';
@@ -136,40 +148,37 @@
                 tbody.innerHTML = recent.map(row => {
                     const emp = row.employee || {};
                     return `<tr>
-                        <td>
-                            <div class="fw-semibold">${escapeHtml(emp.nama_lengkap || row.nama_lengkap || '-')}</div>
-                            <small class="text-muted">${escapeHtml(emp.nip || row.nip || '-')}</small>
-                        </td>
-                        <td>${escapeHtml(emp.divisi || row.divisi || '-')}</td>
-                        <td>${escapeHtml(row.jam_masuk || '-')}</td>
-                        <td>${escapeHtml(row.jam_pulang || '-')}</td>
+                        <td class="fw-semibold">${escapeHtml(emp.nama_lengkap)}</td>
+                        <td class="text-muted">${escapeHtml(emp.divisi)}</td>
+                        <td>${formatTimeShort(row.jam_masuk)}</td>
+                        <td>${formatTimeShort(row.jam_pulang)}</td>
                         <td>${statusBadge(row.status)}</td>
                     </tr>`;
                 }).join('');
             }
 
-            const leaves = d.pending_leaves || d.izin_menunggu || [];
+            const pendingCount = d.pending_leaves_count ?? 0;
+            document.getElementById('pendingLeavesBadge').textContent = pendingCount;
+            document.getElementById('pendingLeavesSubtitle').textContent = `${pendingCount} pengajuan izin, sakit, dan cuti`;
+
+            const leaves = d.pending_leaves || [];
             const leaveBox = document.getElementById('pendingLeavesList');
             if (!leaves.length) {
-                leaveBox.innerHTML = '<div class="text-center text-muted small py-4"><i class="bi bi-check2-all fs-4 d-block mb-1 text-success"></i>Tidak ada pengajuan menunggu.</div>';
+                leaveBox.innerHTML = '<div class="text-muted small text-center py-2">Semua pengajuan sudah diproses.</div>';
             } else {
-                leaveBox.innerHTML = leaves.slice(0, 5).map(lv => {
-                    const emp = lv.employee || {};
-                    return `<div class="p-2 border rounded-3 bg-light">
+                leaveBox.innerHTML = leaves.slice(0, 3).map(lv => `
+                    <div class="p-3 border rounded-3 bg-light small">
                         <div class="d-flex justify-content-between align-items-center">
-                            <strong class="small">${escapeHtml(emp.nama_lengkap || lv.nama_lengkap || '-')}</strong>
+                            <span class="fw-semibold">${escapeHtml(lv.employee?.nama_lengkap)}</span>
                             ${statusBadge(lv.jenis)}
                         </div>
-                        <div class="text-muted" style="font-size:0.78rem;">${escapeHtml(lv.tanggal_mulai)} s.d. ${escapeHtml(lv.tanggal_selesai)}</div>
-                        <div class="text-truncate small mt-1">${escapeHtml(lv.alasan)}</div>
-                    </div>`;
-                }).join('');
+                        <div class="text-muted mt-1" style="font-size:0.75rem;">${formatDateID(lv.tanggal_mulai)} s.d. ${formatDateID(lv.tanggal_selesai)}</div>
+                    </div>
+                `).join('');
             }
         } catch (err) {
             document.getElementById('recentAttendancesBody').innerHTML =
-                `<tr><td colspan="5" class="text-center text-danger py-4"><i class="bi bi-info-circle me-1"></i>${escapeHtml(err.message)}</td></tr>`;
-            document.getElementById('pendingLeavesList').innerHTML =
-                `<div class="text-center text-muted small py-3">Endpoint <code>/api/admin/dashboard</code> belum merespons.</div>`;
+                `<tr><td colspan="5" class="text-center text-danger py-4">${escapeHtml(err.message)}</td></tr>`;
         }
     }
 
