@@ -139,6 +139,10 @@
         });
     });
 
+    ['recapTanggal', 'recapBulan', 'recapTahun', 'recapDivisi'].forEach(id => {
+        document.getElementById(id).addEventListener('change', loadRecap);
+    });
+
     window.initAdminPage = async function() {
         syncFilterInputs();
         await loadDivisionsDropdown();

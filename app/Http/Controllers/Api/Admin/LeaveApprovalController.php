@@ -104,15 +104,20 @@ class LeaveApprovalController extends Controller
                 );
 
                 foreach ($period as $date) {
-                    Attendance::updateOrCreate(
-                        [
+                    $dateStr = $date->toDateString();
+                    $existing = Attendance::where('employee_id', $leave->employee_id)
+                        ->whereDate('tanggal', $dateStr)
+                        ->first();
+
+                    if ($existing) {
+                        $existing->update(['status' => $leave->jenis]);
+                    } else {
+                        Attendance::create([
                             'employee_id' => $leave->employee_id,
-                            'tanggal' => $date->toDateString(),
-                        ],
-                        [
+                            'tanggal' => $dateStr,
                             'status' => $leave->jenis,
-                        ]
-                    );
+                        ]);
+                    }
                 }
             }
 
@@ -135,7 +140,9 @@ class LeaveApprovalController extends Controller
 
         return response()->json([
             'status' => 'success',
-            'message' => "Pengajuan {$leave->jenis} berhasil {$request->status}.",
+            'message' => $request->status === 'disetujui'
+                ? "Pengajuan {$leave->jenis} berhasil disetujui dan tercatat di Rekap Presensi tanggal " . Carbon::parse($leave->tanggal_mulai)->format('d-m-Y') . " s.d. " . Carbon::parse($leave->tanggal_selesai)->format('d-m-Y') . "."
+                : "Pengajuan {$leave->jenis} berhasil ditolak.",
             'data' => $leave->fresh()->load(['employee.user', 'approver.employee'])
         ], 200);
     }
