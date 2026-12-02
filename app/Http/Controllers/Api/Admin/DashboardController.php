@@ -16,25 +16,21 @@ class DashboardController extends Controller
     {
         $today = Carbon::today()->toDateString();
 
-        // Karyawan dan Manager aktif sama-sama wajib presensi
+        // Total karyawan & manager aktif yang wajib presensi
         $totalWajibAbsen = Employee::whereHas('user', function ($q) {
             $q->whereIn('role', ['karyawan', 'manager'])->where('is_active', true);
         })->count();
 
         $attendancesToday = Attendance::with('employee.user')
             ->whereDate('tanggal', $today)
-            ->whereHas('employee.user', function ($q) {
-                $q->whereIn('role', ['karyawan', 'manager'])->where('is_active', true);
-            })
             ->get();
 
         $hadir = $attendancesToday->where('status', 'hadir')->count();
         $terlambat = $attendancesToday->where('status', 'terlambat')->count();
         $izin = $attendancesToday->whereIn('status', ['izin', 'sakit', 'cuti'])->count();
-        $alfaExplicit = $attendancesToday->where('status', 'alfa')->count();
+        $alfa = $attendancesToday->where('status', 'alfa')->count();
 
-        $belumAbsen = max(0, $totalWajibAbsen - ($hadir + $terlambat + $izin));
-        $alfa = max($alfaExplicit, $belumAbsen);
+        $belumAbsen = max(0, $totalWajibAbsen - ($hadir + $terlambat + $izin + $alfa));
 
         $pendingLeaves = LeaveRequest::with('employee')
             ->where('status', 'menunggu')
@@ -59,6 +55,7 @@ class DashboardController extends Controller
                     'terlambat' => $terlambat,
                     'izin' => $izin,
                     'alfa' => $alfa,
+                    'belum_absen' => $belumAbsen,
                 ],
                 'office_setting' => OfficeSetting::first(),
                 'pending_leaves_count' => LeaveRequest::where('status', 'menunggu')->count(),

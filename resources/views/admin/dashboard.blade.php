@@ -130,6 +130,9 @@
             document.getElementById('statTerlambat').textContent = st.terlambat ?? 0;
             document.getElementById('statIzin').textContent = st.izin ?? 0;
             document.getElementById('statAlfa').textContent = st.alfa ?? 0;
+            const totalWajib = d.total_karyawan ?? 0;
+            const belumAbsen = st.belum_absen ?? 0;
+            document.getElementById('pageHeadingSubtitle').textContent = 'Ringkasan kehadiran hari ini · Belum absen: ' + belumAbsen + ' dari ' + totalWajib;
 
             const s = d.office_setting;
             if (s) {
